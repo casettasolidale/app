@@ -54,6 +54,19 @@ header { background: var(--verde); color: white; padding: 0 1.5rem; display: fle
 .badge-warn { background: #fff3cd; color: #856404; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
 .badge-ok { background: #d8f3dc; color: var(--verde); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
 .btn-archivia { width: 100%; padding: 10px; background: white; color: var(--testo-muted); border: 1.5px solid var(--bordo); border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px; display: none; }
+.avv-conti { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; margin-top: 8px; }
+.avv-indice { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.avv-indice a { display: inline-block; min-width: 28px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--verde-light); color: var(--verde); font-weight: 700; font-size: 13px; text-decoration: none; }
+.avv-lettera { font-size: 15px; font-weight: 800; color: var(--verde); padding: 10px 2px 4px; border-bottom: 2px solid var(--verde-light); margin-top: 6px; }
+.avv-riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--grigio); }
+.avv-info { min-width: 0; }
+.avv-nome { font-size: 14px; font-weight: 600; }
+.avv-meta { font-size: 12px; color: var(--testo-muted); margin-top: 2px; }
+.avv-azioni { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.avv-segno { font-size: 11px; font-weight: 700; color: var(--verde); cursor: pointer; min-height: 1px; }
+.avv-nonum { font-size: 12px; color: #999; }
+.avv-fatto { background: #f1f8f3; }
+.avv-fatto .btn-wa, .avv-fatto .btn-sms, .avv-fatto .btn-tel { opacity: .55; }
 .banco-riga { display: flex; align-items: flex-start; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--grigio); font-size: 14px; }
 .banco-riga input { width: 22px; height: 22px; accent-color: var(--verde); flex-shrink: 0; margin-top: 1px; }
 .banco-riga details { flex: 1; min-width: 0; }
@@ -175,6 +188,7 @@ header { background: var(--verde); color: white; padding: 0 1.5rem; display: fle
     <nav class="nav-tabs">
       <button class="nav-tab active" onclick="showTab('cerca',this)">🔍 Cerca</button>
       <button class="nav-tab" onclick="showTab('messaggi',this)">💬 Messaggi</button>
+      <button class="nav-tab" onclick="showTab('avvisi',this)">📢 Avvisi</button>
       <button class="nav-tab" onclick="showTab('turni',this)">📋 Turni</button>
       <button class="nav-tab" onclick="showTab('statistiche',this)">📊 Statistiche</button>
     </nav>
@@ -201,6 +215,27 @@ header { background: var(--verde); color: white; padding: 0 1.5rem; display: fle
         <div class="lingua-bar" id="lingua-bar"></div>
       </div>
       <div id="messaggi-list"></div>
+    </div>
+
+    <div id="tab-avvisi" class="section">
+      <div class="card">
+        <div class="card-title">Messaggio a tutte le persone attive</div>
+        <div class="field"><textarea id="avv-testo" rows="3" placeholder="Scrivi qui il messaggio (in italiano)…" oninput="avvTestoCambiato()"></textarea></div>
+        <div class="card-title" style="margin-top:6px">Lingua</div>
+        <div class="lingua-bar" id="avv-lingue"></div>
+        <div id="avv-traduzione" style="display:none">
+          <button class="btn-back" onclick="avvApriTraduttore()" style="margin-bottom:8px">🌐 Traduci con Google Traduttore</button>
+          <div class="field"><label id="avv-trad-etichetta">Testo tradotto</label>
+            <textarea id="avv-tradotto" rows="3" placeholder="Incolla qui la traduzione" oninput="avvTradottoCambiato()"></textarea></div>
+        </div>
+        <p style="font-size:12px;color:var(--testo-muted);margin-top:4px">Un pulsante per persona: si apre WhatsApp o SMS con il messaggio pronto, poi premi tu "invia". Le persone già fatte restano segnate su questo telefono finché non cambi il messaggio.</p>
+        <div id="avv-conti" class="avv-conti"></div>
+      </div>
+      <div class="search-wrap" style="margin-bottom:10px">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="avv-filtro" placeholder="Cerca nell'elenco (nome o codice)" oninput="mostraAvvisi()" autocomplete="off">
+      </div>
+      <div class="card" id="avv-lista"></div>
     </div>
 
     <div id="tab-turni" class="section">
@@ -673,6 +708,7 @@ function caricaDati() {
     aggiornaTurniButtons();
     mostraTurni();
     cerca(document.getElementById('search-input').value);
+    if (document.getElementById('tab-avvisi').classList.contains('active')) mostraAvvisi();
     ripristinaVista();
   }).catch(function(e){alert('Errore nel caricare i dati: '+testoErrore(e));});
 }
@@ -928,6 +964,7 @@ function showTab(id,btn) {
   document.getElementById('tab-'+id).classList.add('active');
   btn.classList.add('active');
   if (id === 'statistiche') mostraStatistiche();
+  if (id === 'avvisi') mostraAvvisi();
 }
 
 function initials(nome){return nome.split(' ').map(function(w){return w[0]||'';}).join('').substring(0,2).toUpperCase();}
@@ -1353,6 +1390,137 @@ function aggiornaTurniButtons() {
 function selezionaTurno(t,btn){turnoSelezionato=t;ricordaVista('msgTurno',t);leggiRitiri().then(function(){if(turnoSelezionato===t)mostraMessaggi();}).catch(function(){});document.querySelectorAll('.turno-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');mostraMessaggi();}
 
 function setLingua(l,btn){linguaSelezionata=l;ricordaVista('lingua',l);document.querySelectorAll('.lingua-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');mostraMessaggi();}
+
+// ===== AVVISI: messaggio scritto sul momento a tutte le persone attive =====
+// Niente invio di massa né guidato: ogni persona ha il suo pulsante, il volontario preme "invia" in
+// WhatsApp/SMS. Dopo il tocco la riga si segna "fatto" (solo su questo telefono, per quel messaggio).
+// Traduzione: si sceglie la lingua, "Traduci" apre Google Traduttore col testo, la traduzione si incolla
+// nella casella e i pulsanti mandano quella.
+var AVVISI_KEY='casetta_avvisi', avvLingua='it', avvTraduzioni={};
+function avvStato() {
+  var s={}; try { s=JSON.parse(sessionStorage.getItem(AVVISI_KEY)||'{}'); } catch(e) {}
+  if(!s.fatti) s.fatti={};
+  return s;
+}
+function avvSalvaStato(s) { try { sessionStorage.setItem(AVVISI_KEY, JSON.stringify(s)); } catch(e) {} }
+function avvChiave() { return document.getElementById('avv-testo').value.trim(); }
+function avvTesto() {
+  var it=avvChiave();
+  if(avvLingua==='it') return it;
+  return (avvTraduzioni[avvLingua]||'').trim();
+}
+function avvTelefono(p) {
+  var tel=String(p.telefono||'').replace(/\s/g,'').replace(/^00/,'+');
+  if (/^3\d{8,9}$/.test(tel)) tel='+39'+tel;
+  return tel;
+}
+function avvTipo(p) {
+  if(!p.telefono||p.telefono==='no tel') return 'nessuno';
+  return p.noWa==='SMS'?'sms':(p.noWa==='CHIAMA'||p.noWa==='NO'?'call':'wa');
+}
+function avvLettera(nome) {
+  var l=String(nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().charAt(0).toUpperCase();
+  return /[A-Z]/.test(l)?l:'#';
+}
+
+function costruisciLingueAvvisi() {
+  var bar=document.getElementById('avv-lingue'); if(!bar||bar.childNodes.length) return;
+  bar.innerHTML=LINGUE.map(function(l){
+    return '<button class="lingua-btn avv-lingua'+(l.code==='it'?' active':'')+'" data-lang="'+l.code+'" onclick="avvScegliLingua(\''+l.code+'\')">'+l.label+'</button>';
+  }).join('');
+}
+function avvScegliLingua(l) {
+  var tr=document.getElementById('avv-tradotto');
+  if(avvLingua!=='it') avvTraduzioni[avvLingua]=tr.value;
+  avvLingua=l;
+  document.querySelectorAll('.avv-lingua').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-lang')===l); });
+  document.getElementById('avv-traduzione').style.display=l==='it'?'none':'block';
+  var nome=(LINGUE.filter(function(x){return x.code===l;})[0]||{}).label||l;
+  document.getElementById('avv-trad-etichetta').textContent='Testo tradotto ('+nome+')';
+  tr.value=avvTraduzioni[l]||'';
+}
+function avvApriTraduttore() {
+  var t=avvChiave();
+  if(!t){ alert('Scrivi prima il messaggio in italiano.'); return; }
+  window.open('https://translate.google.com/?sl=it&tl='+avvLingua+'&op=translate&text='+encodeURIComponent(t),'_blank');
+}
+function avvTestoCambiato() {
+  var s=avvStato(), k=avvChiave();
+  if(s.chiave!==k){
+    var cerano=Object.keys(s.fatti).length;
+    s.chiave=k; s.fatti={}; avvSalvaStato(s);
+    avvTraduzioni={}; document.getElementById('avv-tradotto').value='';
+    if(cerano) mostraAvvisi();
+  }
+}
+function avvTradottoCambiato() { avvTraduzioni[avvLingua]=document.getElementById('avv-tradotto').value; }
+
+// Al tocco del pulsante: prepara il collegamento con il testo e segna la persona come fatta
+function avvApri(el, codice) {
+  var p=trovaPersona(codice); if(!p) return false;
+  var tipo=avvTipo(p), tel=avvTelefono(p), testo=avvTesto();
+  if(tipo!=='call'){
+    if(!avvChiave()){ alert('Scrivi prima il messaggio in alto.'); return false; }
+    if(!testo){ alert('Scrivi (o incolla) prima il testo tradotto, oppure scegli Italiano.'); return false; }
+    el.href = tipo==='wa' ? 'https://wa.me/'+tel.replace('+','')+'?text='+encodeURIComponent(testo)
+                          : 'sms:'+tel+'?body='+encodeURIComponent(testo);
+  } else {
+    el.href='tel:'+tel;
+  }
+  var s=avvStato(); s.chiave=avvChiave(); s.fatti[codice]=true; avvSalvaStato(s);
+  var riga=document.getElementById('avv-'+codice);
+  if(riga){ riga.classList.add('avv-fatto'); var f=riga.querySelector('.avv-segno'); if(f) f.textContent=tipo==='call'?'✓ chiamato':'✓ inviato'; }
+  avvAggiornaConti();
+  return true;
+}
+function avvTogliFatto(codice) {
+  var s=avvStato(); delete s.fatti[codice]; avvSalvaStato(s);
+  var riga=document.getElementById('avv-'+codice);
+  if(riga){ riga.classList.remove('avv-fatto'); riga.querySelector('.avv-segno').textContent=''; }
+  avvAggiornaConti();
+}
+function avvPersone() {
+  return anagrafica.filter(function(p){ return p.nome&&isAttivo(p); })
+    .sort(function(a,b){ return a.nome.localeCompare(b.nome,'it',{sensitivity:'base'}); });
+}
+function avvAggiornaConti() {
+  var el=document.getElementById('avv-conti'); if(!el) return;
+  var ps=avvPersone(), c={wa:0,sms:0,call:0,nessuno:0}, fatti=avvStato().fatti, n=0;
+  ps.forEach(function(p){ c[avvTipo(p)]++; if(fatti[p.codice]) n++; });
+  el.innerHTML='<span>👥 '+ps.length+' persone</span><span class="tag tag-wa">WhatsApp '+c.wa+'</span>'+
+    '<span class="tag tag-sms">SMS '+c.sms+'</span><span class="tag tag-chiama">Da chiamare '+c.call+'</span>'+
+    (c.nessuno?'<span class="tag tag-codice">📵 Senza numero '+c.nessuno+'</span>':'')+
+    '<span><b>✓ '+n+'</b> fatti</span>';
+}
+function mostraAvvisi() {
+  costruisciLingueAvvisi();
+  var el=document.getElementById('avv-lista'); if(!el) return;
+  if(!anagrafica.length){ el.innerHTML='<p class="empty">Caricamento…</p>'; return; }
+  var s=avvStato();
+  if(s.chiave!==undefined && s.chiave!==avvChiave() && !avvChiave()) document.getElementById('avv-testo').value=s.chiave||'';
+  var filtro=(document.getElementById('avv-filtro').value||'').trim().toLowerCase();
+  var ps=avvPersone().filter(function(p){ return !filtro||p.nome.toLowerCase().indexOf(filtro)>=0||p.codice.indexOf(filtro)>=0; });
+  var gruppi={}, lettere=[];
+  ps.forEach(function(p){ var l=avvLettera(p.nome); if(!gruppi[l]){ gruppi[l]=[]; lettere.push(l); } gruppi[l].push(p); });
+  var fatti=s.fatti;
+  var indice='<div class="avv-indice">'+lettere.map(function(l){ return '<a href="#avv-lettera-'+l+'" onclick="document.getElementById(\'avv-lettera-'+l+'\').scrollIntoView({behavior:\'smooth\'});return false;">'+l+'</a>'; }).join('')+'</div>';
+  el.innerHTML=(ps.length?indice:'<p class="empty">Nessuna persona trovata</p>')+lettere.map(function(l){
+    return '<div class="avv-lettera" id="avv-lettera-'+l+'">'+l+'</div>'+gruppi[l].map(function(p){
+      var tipo=avvTipo(p), fatto=!!fatti[p.codice];
+      var turno=p.turno?(p.turno==='D'?'Domicilio':p.turno)+(p.orario?' · '+p.orario:''):'senza turno';
+      var btn = tipo==='nessuno' ? '<span class="avv-nonum">📵 Nessun numero</span>'
+        : tipo==='wa' ? '<a class="btn-wa" href="#" target="_blank" onclick="return avvApri(this,\''+p.codice+'\')">📱 WhatsApp</a>'
+        : tipo==='sms' ? '<a class="btn-sms" href="#" onclick="return avvApri(this,\''+p.codice+'\')">💬 SMS</a>'
+        : '<a class="btn-tel" href="#" onclick="return avvApri(this,\''+p.codice+'\')">📞 Da chiamare</a>';
+      return '<div class="avv-riga'+(fatto?' avv-fatto':'')+'" id="avv-'+p.codice+'">'+
+        '<div class="avv-info"><div class="avv-nome">'+p.nome+' <span class="tag tag-codice">'+p.codice+'</span></div>'+
+        '<div class="avv-meta"><span class="tag tag-turno">'+turno+'</span> '+(p.telefono==='no tel'?'':p.telefono)+'</div></div>'+
+        '<div class="avv-azioni">'+btn+'<span class="avv-segno" onclick="avvTogliFatto(\''+p.codice+'\')" title="Tocca per togliere il segno">'+(fatto?(tipo==='call'?'✓ chiamato':'✓ inviato'):'')+'</span></div>'+
+      '</div>';
+    }).join('');
+  }).join('');
+  avvAggiornaConti();
+}
 
 function mostraMessaggi() {
   var el=document.getElementById('messaggi-list');

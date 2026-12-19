@@ -11,7 +11,7 @@ La responsabile non è una tecnica: **rispondi sempre in italiano, in modo sempl
 - Dati su Google Sheets (API v4). Login con Google Identity Services, token model
   (`initTokenClient`), solo nel browser, nessun backend.
 - La usano più volontari contemporaneamente, soprattutto da telefoni Android con Chrome.
-- Schede dell'app: Cerca, Messaggi (15 lingue), Turni (presenze, extra olio/assorbenti/pannoloni,
+- Schede dell'app: Cerca, Messaggi (15 lingue), Avvisi, Turni (presenze, extra olio/assorbenti/pannoloni,
   note, stampa), Statistiche.
 
 ### Fogli Google
@@ -179,6 +179,14 @@ La responsabile non è una tecnica: **rispondi sempre in italiano, in modo sempl
 - 2026-10 — "Da registrare su banco": ogni persona è un accordion (<details>) con tutti i dati
   (telefono, indirizzo, turno, nucleo, autocert, situazione banco, esigenze, note) e "✏️ Modifica dati";
   la casella di spunta resta fuori dal titolo, così aprire non spunta.
+
+- 2026-12 — Scheda "📢 Avvisi": messaggio scritto sul momento (italiano) per tutte le persone attive,
+  in ordine alfabetico divise per lettera (indice A B C…), con turno e orario. Un pulsante per persona
+  (WhatsApp / SMS / "📞 Da chiamare" / "📵 Nessun numero", come in Messaggi): niente invio di massa né
+  guidato. Dopo il tocco la riga è segnata "✓ inviato"/"✓ chiamato" (sessionStorage `casetta_avvisi`,
+  si azzera cambiando il testo; tocca il segno per toglierlo). Traduzione: scelta della lingua (15),
+  "🌐 Traduci con Google Traduttore" apre il testo già inserito, la traduzione si incolla nella casella
+  e i pulsanti mandano quella (nessuna traduzione automatica dentro l'app).
 
 ## Lavori in corso (compiti concordati)
 
